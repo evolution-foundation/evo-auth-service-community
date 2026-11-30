@@ -19,6 +19,9 @@ inputs:
   revision:
     description: Commit of the image.
     required: true
+  dockerfile:
+    description: Path of the Dockerfile.
+    default: ./Dockerfile
   build-args:
     required: true
   no-cache:
@@ -58,7 +61,7 @@ runs:
       uses: docker/build-push-action@14487ce63c7a62a4a324b0bfb37086795e31c6c1 # v6.16.0
       with:
         context: .
-        file: ./Dockerfile
+        file: ${{ inputs.dockerfile }}
         platforms: linux/${{ inputs.arch }}
         push: true
         tags: ${{ steps.tags.outputs.tags }}
