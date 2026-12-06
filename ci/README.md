@@ -77,8 +77,10 @@ approval, and only admins can merge. `v*` tags cannot be moved or deleted.
 ## Known debt
 
 - **Lint:** `.rubocop_todo.yml`, generated on 27/11/2026 from `develop` (5ba52fa):
-  2,996 offenses in 145 files, every cop still enabled with a per-file list. A new
-  offense of a cop already listed for that file passes; fixing debt and
+  2,996 offenses in 145 files; on 06/12/2026 the 1.2 release line (0830079) added
+  the 3 offenses it has outside that list, in 1 file. Every cop is still enabled
+  with a per-file list. A new offense of a cop already listed for that file
+  passes; fixing debt and
   regenerating is how the list shrinks:
   `bundle exec rubocop --auto-gen-config --no-exclude-limit --no-auto-gen-timestamp`.
 - **Tests:** `ci/test-exceptions.txt`, one line per spec file with class, owner and

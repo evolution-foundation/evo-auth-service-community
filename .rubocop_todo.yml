@@ -167,7 +167,7 @@ Layout/TrailingEmptyLines:
     - 'db/seeds/rbac.rb'
     - 'lib/tasks/rbac.rake'
 
-# Offense count: 295
+# Offense count: 297
 # This cop supports safe autocorrection (--autocorrect).
 # Configuration parameters: AllowInHeredoc.
 Layout/TrailingWhitespace:
