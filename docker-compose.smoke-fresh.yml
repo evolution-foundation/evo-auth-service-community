@@ -1,12 +1,11 @@
-# Smoke EVO-1404 — fresh DB validation against published :latest
+# Smoke: fresh DB validation of the image under test (SMOKE_IMAGE)
 #
-# Sobe Postgres limpo + Redis e roda a image evoapicloud/evo-auth-service-community:latest
-# usando o entrypoint padrao (bin/docker-entrypoint), exercitando db:migrate end-to-end.
-# Healthcheck verde + /ready 200 = AC2 satisfeito.
+# Sobe Postgres limpo + Redis e roda a imagem buildada do commit (no CI) ou a
+# :latest publicada (execucao manual sem SMOKE_IMAGE), exercitando db:migrate
+# end-to-end. Passa quando o container fica healthy e /ready responde ready.
 #
-# RAILS_ENV=development por design: o Dockerfile publicado roda em development
-# (sem assets:precompile, bundle com todos os groups). Forcar production aqui
-# quebraria por motivos nao relacionados ao AC.
+# RAILS_ENV vem de SMOKE_RAILS_ENV (padrao development, para a execucao manual).
+# O CI usa production, o mesmo ambiente da imagem publicada.
 
 services:
   postgres:
@@ -30,7 +29,9 @@ services:
       retries: 20
 
   evo-auth:
-    image: evoapicloud/evo-auth-service-community:latest
+    # CI sets SMOKE_IMAGE to the image built from the commit under test; the
+    # published :latest is only the default for a manual run.
+    image: ${SMOKE_IMAGE:-evoapicloud/evo-auth-service-community:latest}
     depends_on:
       postgres: { condition: service_healthy }
       redis:    { condition: service_healthy }
@@ -39,9 +40,6 @@ services:
     env_file:
       - .env.example
     environment:
-      # TODO(EVO-1404 review L3): hoje o Dockerfile publicado e dev-only. Se um PR
-      # futuro mudar pra multi-stage prod, este RAILS_ENV vai mascarar regressao.
-      # Parametrizar via SMOKE_RAILS_ENV quando esse refactor chegar.
       RAILS_ENV: ${SMOKE_RAILS_ENV:-development}
       POSTGRES_HOST: postgres
       POSTGRES_PORT: "5432"
@@ -50,11 +48,12 @@ services:
       POSTGRES_DATABASE: evo_auth_smoke
       REDIS_URL: redis://redis:6379/0
       RAILS_LOG_TO_STDOUT: "true"
+      # .env.example ships it empty and the boot refuses that.
+      EVOAI_AUTH_API_TOKEN: smoke-only-service-token
     ports:
       # Host 13001 para nao colidir com umbrella stack local; container continua em 3001.
       # Em CI runner, qualquer porta livre serve; mantemos 13001 para consistencia.
-      - "13001:3001"
-    # Migrate explicito + server. NAO usamos bin/docker-entrypoint porque o pattern
-    # match dele (last-2-args == "./bin/rails server") nao bate quando passamos -p/-b
-    # aqui ou no umbrella. Operadores reais (umbrella) tambem fazem chain explicito.
-    command: ["bash", "-c", "bundle exec rails db:create && bundle exec rails db:migrate && bundle exec rails server -p 3001 -b 0.0.0.0"]
+      # Loopback only: the token above is public and must not work from other hosts.
+      - "127.0.0.1:13001:3001"
+    # Sem `command:`: a imagem sobe como foi publicada, com o ENTRYPOINT
+    # (evo-auth-entrypoint cria o banco e aplica as migrations) e o CMD padrao.
